@@ -1764,7 +1764,7 @@ function oFields(){
   const recv={ delivery:"Delivery", pickup:"Pick-up", unsure:"Not sure yet (please discuss)" }[order.receive]||"";
   const contact=(O_CONTACT.find(c=>c[0]===order.contact)||[])[1]||"No preference";
   const access=order.access.map(k=>(O_ACCESS.find(a=>a[0]===k)||[])[1]).filter(Boolean);
-  const notes=["ORDER FROM THE WEBSITE","","ITEMS:",...lines,
+  const notes=["ORDER FROM THE WEBSITE"+(order.ref?" ("+order.ref+")":""),"","ITEMS:",...lines,
     `TOTAL: KES ${tot.sum.toLocaleString("en-KE")}${tot.req?" + items priced on request":""}`,"",
     `WHEN: ${oWhenText("en")}`,
     `RECEIVE: ${recv}${order.receive==="delivery"&&order.area?" - "+order.area:""}`,
@@ -1787,12 +1787,21 @@ function oBuildBody(){
   return b;
 }
 function oFallbackLink(){ const f=oFields(); return formLink({ item:f.item, other:f.other, colour:f.colour, size:f.sizes[0], notes:f.notes }); }
+function oNotify(){
+  const f=oFields();
+  return fetch("/api/order",{ method:"POST", keepalive:true, headers:{ "content-type":"application/json" },
+    body:JSON.stringify({ ref:order.ref, name:order.name.trim(), phone:order.phone.trim(), pay:order.pay.trim(),
+      cust: order.cust==="new" ? "New customer" : order.cust==="old" ? "Existing customer" : "", notes:f.notes }) }).catch(()=>{});
+}
 async function oSubmit(){
   if(order.sending) return;
   const hp=$("o-hp"); if(hp && hp.value){ order.done=true; oRender(); return; }          // a bot filled the hidden field
   order.sending=true; order.err=""; order.showFallback=false; oRender();
+  if(!order.ref) order.ref="TA-"+Array.from(crypto.getRandomValues(new Uint8Array(4)),n=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[n%31]).join("");
   try{
+    const ping = oNotify();                                   // tells the owner straight away; never blocks or breaks the order
     await fetch(FORM.url.replace("/viewform","/formResponse"), { method:"POST", mode:"no-cors", body:oBuildBody() });
+    await Promise.race([ping, new Promise(r=>setTimeout(r,4000))]);
     order.done=true; try{ sessionStorage.removeItem("tare-order-v1"); }catch(e){}
   }catch(e){
     order.err=t("Sorry, we couldn't send your order. Please check your connection and try again, or use the original form."); order.showFallback=true;
