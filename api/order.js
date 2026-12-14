@@ -1,29 +1,32 @@
 /*
-  tare. atelier — order notifier (Vercel serverless function)
+  tare. atelier — email notifier (Vercel serverless function)
 
-  The website posts every order to the Google Form (that stays the record of orders).
-  It ALSO posts a copy here, and this function pings the owner straight away.
+  Emails the shop every order and every question or help request sent from the website.
+  Orders are ALSO saved in the Google Form, which stays the record of orders.
 
-  Turn on any of these by adding the environment variables in Vercel
-  (Project -> Settings -> Environment Variables), then redeploy. None are stored in the code.
+  Email is delivered by FormSubmit (formsubmit.co): free, no account or password.
+  Set this in Vercel -> Project -> Settings -> Environment Variables, then redeploy:
+      NOTIFY_EMAIL   the inbox that receives everything
+      SITE_URL       optional, only if the website moves to a new address
 
-    WhatsApp (free, via CallMeBot) ... CALLMEBOT_PHONE   e.g. 2547XXXXXXXX  (no + or spaces)
-                                       CALLMEBOT_APIKEY  the key CallMeBot sends you
-    Telegram bot (free) .............. TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
-    Phone push via ntfy.sh (free) .... NTFY_TOPIC         a long, secret topic name
-    Email via Resend ................. RESEND_API_KEY, NOTIFY_EMAIL
-
-  Several can be on at once. If none are set the function does nothing and the order
-  still reaches the Google Form.
+  The first message ever sent makes FormSubmit email an "Activate Form" link to that
+  inbox. Nothing is delivered until someone opens it and clicks the link.
 */
 
-const MAX = { name: 80, phone: 30, notes: 2500, short: 120 };
+const SITE = process.env.SITE_URL || "https://tare-orpin-nine.vercel.app";
+const TOPICS = {
+  question: "Question", order: "Help with an order", custom: "Custom colour or design",
+  a11y: "Accessibility problem", other: "Something else",
+};
 const hits = new Map();                       // best-effort per-instance rate limit
 
 const clean = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").trim().slice(0, n);
+const oneLine = (v, n) => clean(v, n).replace(/\s+/g, " ");
+const isPhone = v => /^[+\d\s()-]+$/.test(v) && v.replace(/\D/g, "").length >= 9 && v.replace(/\D/g, "").length <= 13;
+const isEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
 function limited(ip) {
-  const now = Date.now(), win = 10 * 60 * 1000, max = 8;
+  const now = Date.now(), win = 10 * 60 * 1000, max = 12;
   const list = (hits.get(ip) || []).filter(t => now - t < win);
   list.push(now); hits.set(ip, list);
   if (hits.size > 500) for (const [k, v] of hits) if (!v.some(t => now - t < win)) hits.delete(k);
@@ -37,68 +40,53 @@ function sameSite(req) {
   try { const h = new URL(from).host; return h === host || h === "localhost:5173"; } catch (e) { return false; }
 }
 
-function message(o) {
-  const when = new Date().toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" });
-  return [
-    `NEW ORDER ${o.ref ? "(" + o.ref + ")" : ""}`.trim(),
-    `${o.name} | ${o.phone}`,
-    o.cust ? o.cust : "",
-    "",
-    o.notes.replace(/^ORDER FROM THE WEBSITE[^\n]*\n*/i, ""),
-    o.pay ? `\nM-Pesa name/ref: ${o.pay}` : "",
-    "",
-    `Received ${when} (Nairobi time)`,
-  ].filter((x, i, a) => !(x === "" && a[i - 1] === "")).join("\n").trim();
+const now = () => new Date().toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" });
+
+/* Turns a request into the email to send, or null if something required is missing. */
+function compose(b) {
+  const name = oneLine(b.name, 80);
+  if (b.kind === "message") {
+    const contact = oneLine(b.contact, 120), message = clean(b.message, 1500);
+    const topic = Object.prototype.hasOwnProperty.call(TOPICS, b.topic) ? TOPICS[b.topic] : TOPICS.other;
+    if (!name || message.length < 3 || !(isPhone(contact) || isEmail(contact))) return null;
+    return {
+      _subject: `${topic} from ${name} (website)`,
+      ...(isEmail(contact) ? { _replyto: contact } : {}),
+      Topic: topic, Name: name, "Reply to": contact, Message: message,
+      Language: b.lang === "sw" ? "Kiswahili" : "English", Received: `${now()} (Nairobi)`,
+    };
+  }
+  const phone = oneLine(b.phone, 30), ref = oneLine(b.ref, 16), notes = clean(b.notes, 2500);
+  if (!name || phone.replace(/\D/g, "").length < 9 || !notes) return null;
+  return {
+    _subject: `New order ${ref} from ${name}`.replace(/\s+/g, " "),
+    "Order code": ref, Name: name, Phone: phone, Customer: oneLine(b.cust, 60),
+    "M-Pesa message": clean(b.pay, 400),
+    "Order details": notes.replace(/^ORDER FROM THE WEBSITE[^\n]*\n*/i, ""),
+    Received: `${now()} (Nairobi)`,
+  };
 }
 
-async function post(url, init) {
+async function sendEmail(to, mail) {
+  const body = { _template: "box", _captcha: "false" };
+  for (const [k, v] of Object.entries(mail)) if (v) body[k] = v;
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
   try {
-    const r = await fetch(url, { ...init, signal: ctl.signal });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    return r;
+    const r = await fetch("https://formsubmit.co/ajax/" + encodeURI(to), {
+      method: "POST", signal: ctl.signal,
+      headers: { "content-type": "application/json", accept: "application/json", origin: SITE, referer: SITE + "/" },
+      body: JSON.stringify(body),
+    });
+    const d = await r.json().catch(() => null);
+    if (!r.ok || !d || String(d.success) !== "true") throw new Error((d && d.message) || "HTTP " + r.status);
   } finally { clearTimeout(timer); }
 }
 
-const channels = {
-  whatsapp: {
-    on: () => process.env.CALLMEBOT_PHONE && process.env.CALLMEBOT_APIKEY,
-    send: text => post("https://api.callmebot.com/whatsapp.php?" + new URLSearchParams({
-      phone: process.env.CALLMEBOT_PHONE.replace(/\D/g, ""), apikey: process.env.CALLMEBOT_APIKEY, text: text.slice(0, 1500),
-    })),
-  },
-  telegram: {
-    on: () => process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID,
-    send: text => post(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ chat_id: process.env.TELEGRAM_CHAT_ID, text: text.slice(0, 3900), disable_web_page_preview: true }),
-    }),
-  },
-  ntfy: {
-    on: () => process.env.NTFY_TOPIC,
-    send: (text, o) => post("https://ntfy.sh/" + encodeURIComponent(process.env.NTFY_TOPIC), {
-      method: "POST", body: text.slice(0, 3900),
-      headers: { Title: `New tare. order${o.ref ? " " + o.ref : ""}`, Priority: "high", Tags: "shopping_bags" },
-    }),
-  },
-  email: {
-    on: () => process.env.RESEND_API_KEY && process.env.NOTIFY_EMAIL,
-    send: (text, o) => post("https://api.resend.com/emails", {
-      method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + process.env.RESEND_API_KEY },
-      body: JSON.stringify({
-        from: process.env.NOTIFY_FROM || "tare. orders <onboarding@resend.dev>",
-        to: process.env.NOTIFY_EMAIL.split(",").map(s => s.trim()).filter(Boolean),
-        subject: `New order${o.ref ? " " + o.ref : ""} from ${o.name}`, text,
-      }),
-    }),
-  },
-};
-
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
-  const active = Object.keys(channels).filter(k => channels[k].on());
+  const to = (process.env.NOTIFY_EMAIL || "").trim();
 
-  if (req.method === "GET") return res.status(200).json({ ok: true, channels: active });          // health check only
+  if (req.method === "GET") return res.status(200).json({ ok: true, email: Boolean(to) });          // health check only
   if (req.method !== "POST") return res.status(405).json({ ok: false });
   if (!sameSite(req)) return res.status(403).json({ ok: false });
 
@@ -108,17 +96,17 @@ module.exports = async function handler(req, res) {
   let b = req.body;
   if (typeof b === "string") { try { b = JSON.parse(b); } catch (e) { b = null; } }
   if (!b || typeof b !== "object") return res.status(400).json({ ok: false });
+  if (b.hp) return res.status(200).json({ ok: true });                                             // a bot filled the hidden field
 
-  const o = {
-    name: clean(b.name, MAX.name), phone: clean(b.phone, MAX.phone), cust: clean(b.cust, MAX.short),
-    pay: clean(b.pay, MAX.short), ref: clean(b.ref, 16), notes: clean(b.notes, MAX.notes),
-  };
-  if (!o.name || o.phone.replace(/\D/g, "").length < 9 || !o.notes) return res.status(400).json({ ok: false });
-  if (!active.length) return res.status(200).json({ ok: false, configured: false });
+  const mail = compose(b);
+  if (!mail) return res.status(400).json({ ok: false });
+  if (!to) return res.status(503).json({ ok: false, reason: "not-configured" });
 
-  const text = message(o);
-  const results = await Promise.allSettled(active.map(k => channels[k].send(text, o)));
-  const sent = active.filter((k, i) => results[i].status === "fulfilled");
-  results.forEach((r, i) => { if (r.status === "rejected") console.error("notify failed:", active[i], r.reason && r.reason.message); });
-  return res.status(sent.length ? 200 : 502).json({ ok: sent.length > 0, sent });
+  try {
+    await sendEmail(to, mail);
+    return res.status(200).json({ ok: true });
+  } catch (e) {
+    console.error("email failed:", e && e.message);
+    return res.status(502).json({ ok: false, reason: /activat/i.test(e && e.message) ? "needs-activation" : "send-failed" });
+  }
 };

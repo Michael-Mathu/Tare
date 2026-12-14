@@ -503,6 +503,17 @@ html.contrast .o-pay{ background:var(--bg); border:2px solid var(--text); }
 .o-done p{ color:var(--text-2); max-width:44ch; margin:0 auto 10px; }
 .o-done .o-sum{ text-align:left; margin-top:20px; }
 .o-done .btn-row{ justify-content:center; margin-top:18px; }
+/* questions and help form */
+.helpform, .help-done{ max-width:640px; margin:0 auto; background:var(--bg); border-radius:24px; box-shadow:var(--shadow); padding:clamp(20px,4vw,32px); }
+html.contrast .helpform, html.contrast .help-done{ border:2px solid var(--text); }
+.helpform .o-set{ position:relative; }
+.helpform input[type=radio]{ position:absolute; opacity:0; width:1px; height:1px; }
+.helpform input:focus-visible + label{ outline:3px solid var(--focus); outline-offset:3px; }
+.helpform .btn{ width:100%; }
+.helpform .btn:disabled{ opacity:.6; cursor:default; }
+.helpform .o-note, .help-done{ text-align:center; }
+#h-err-link{ display:block; margin-top:6px; }
+#h-err-link[hidden]{ display:none; }
 </style>
 </head>
 <body>
@@ -518,6 +529,7 @@ html.contrast .o-pay{ background:var(--bg); border:2px solid var(--text); }
       <li><a href="#atelier">Atelier</a></li>
       <li><a href="#sizes">Size guide</a></li>
       <li><a href="#order">How to order</a></li>
+      <li><a href="#help">Ask us</a></li>
       <li><button type="button" data-open-a11y>Accessibility</button></li>
     </ul>
     <div class="nav-right">
@@ -640,9 +652,45 @@ html.contrast .o-pay{ background:var(--bg); border:2px solid var(--text); }
       </ol>
       <ul class="channels" aria-label="Ways to reach us">
         <li><a href="https://forms.gle/fYCyx9UUci1ub2QU7" data-order target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Order form<span>Now or for later</span><span class="sr-only"> (opens the order form)</span></a></li>
+        <li><a href="#help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Ask us<span>Questions and help</span></a></li>
         <li><a href="https://instagram.com/tare.atelier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>Instagram<span>@tare.atelier</span></a></li>
         <li><a href="https://tiktok.com/@tare.atelier"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 3c.4 2.4 1.9 4 4.5 4.2v3.2c-1.6 0-3.1-.5-4.4-1.3v6.4A5.6 5.6 0 1 1 10.5 10v3.3a2.4 2.4 0 1 0 2.3 2.4V3H16z"/></svg>TikTok<span>@tare.atelier</span></a></li>
       </ul>
+    </div>
+  </section>
+
+  <!-- QUESTIONS AND HELP: emailed to the shop -->
+  <section id="help" class="warm" aria-labelledby="help-title">
+    <div class="wrap">
+      <div class="section-head center">
+        <span class="eyebrow">Help</span>
+        <h2 class="headline" id="help-title">Ask us anything.</h2>
+        <p class="sub">A question, a custom idea or a problem: send it here and we'll get back to you.</p>
+      </div>
+      <form class="helpform" id="help-form" method="post" novalidate>
+        <fieldset class="o-set"><legend>What's it about?</legend>
+          <div class="o-chips">
+            <input type="radio" name="topic" id="ht-question" value="question" checked><label class="o-chip" for="ht-question">A question</label>
+            <input type="radio" name="topic" id="ht-order" value="order"><label class="o-chip" for="ht-order">Help with an order</label>
+            <input type="radio" name="topic" id="ht-custom" value="custom"><label class="o-chip" for="ht-custom">Custom colour or design</label>
+            <input type="radio" name="topic" id="ht-a11y" value="a11y"><label class="o-chip" for="ht-a11y">Accessibility problem</label>
+            <input type="radio" name="topic" id="ht-other" value="other"><label class="o-chip" for="ht-other">Something else</label>
+          </div>
+        </fieldset>
+        <div class="o-field"><label for="h-msg">Your message</label><textarea id="h-msg" name="message" rows="4" maxlength="1500" required></textarea></div>
+        <div class="o-field"><label for="h-name">Your name</label><input type="text" id="h-name" name="name" autocomplete="name" maxlength="80" required></div>
+        <div class="o-field"><label for="h-contact">Phone number or email for our reply</label><input type="text" id="h-contact" name="contact" autocomplete="tel" maxlength="120" required></div>
+        <input type="text" name="hp" class="o-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div class="o-err" id="h-err" role="alert" tabindex="-1" hidden><span id="h-err-text"></span> <a id="h-err-link" href="https://instagram.com/tare.atelier" hidden>Message us on Instagram</a></div>
+        <button type="submit" class="btn btn-primary" id="h-send" disabled>Send message</button>
+        <p class="o-note">Your message is emailed to us through FormSubmit and only used to reply to you.</p>
+        <noscript><p class="o-note">To send a message, please turn on JavaScript or <a href="https://instagram.com/tare.atelier">message us on Instagram</a>.</p></noscript>
+      </form>
+      <div class="help-done" id="help-done" tabindex="-1" hidden>
+        <h3>Your message has been sent.</h3>
+        <p>We'll reply on the number or email you gave.</p>
+        <div class="btn-row" style="justify-content:center;margin-top:18px"><button type="button" class="btn btn-soft" id="h-again">Send another message</button></div>
+      </div>
     </div>
   </section>
 
@@ -663,7 +711,7 @@ html.contrast .o-pay{ background:var(--bg); border:2px solid var(--text); }
         <li>Dark mode, increased contrast, soft colours and monochrome</li>
         <li>Reading guide, reading mask, big cursor and bigger buttons</li>
         <li>Fully usable by keyboard, with shortcuts and no flashing content</li>
-        <li>Spot a problem? <a href="https://instagram.com/tare.atelier">Tell us on Instagram</a></li>
+        <li>Spot a problem? <a href="#help" data-help="a11y">Tell us</a></li>
       </ul>
     </div>
   </section>
@@ -676,6 +724,7 @@ html.contrast .o-pay{ background:var(--bg); border:2px solid var(--text); }
       <li><a href="https://instagram.com/tare.atelier">Instagram</a></li>
       <li><a href="https://tiktok.com/@tare.atelier">TikTok</a></li>
       <li><a href="https://forms.gle/fYCyx9UUci1ub2QU7" data-order>Order form</a></li>
+      <li><a href="#help">Ask us</a></li>
     </ul>
   </div>
 </footer>
@@ -771,6 +820,7 @@ html.contrast .o-pay{ background:var(--bg); border:2px solid var(--text); }
       <li><a href="#atelier">The atelier</a></li>
       <li><a href="#why">Why tare.</a></li>
       <li><a href="#order">How to order</a></li>
+      <li><a href="#help">Ask us</a></li>
       <li><a href="#accessibility">Accessibility</a></li>
     </ul>
 
@@ -802,6 +852,7 @@ html.contrast .o-pay{ background:var(--bg); border:2px solid var(--text); }
       <button type="button" class="icon-btn" id="o-a11y" aria-label="Accessibility settings (Alt + A)">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="4" r="2"/><path d="M4 7.5l8 1.5 8-1.5.4 2-6.4 1.4v3.6l2.4 7-1.9.7L12 16l-2.5 6.2-1.9-.7 2.4-7v-3.6L3.6 9.5z"/></svg>
       </button>
+      <button type="button" class="icon-btn" id="o-help" aria-label="Ask us for help">?</button>
       <button type="button" class="icon-btn" id="o-close" aria-label="Close order form">✕</button>
     </div>
   </div>
@@ -896,7 +947,16 @@ const SW = {
   "Dark mode, increased contrast, soft colours and monochrome":"Hali ya giza, utofautishaji zaidi, rangi laini na nyeusi-na-nyeupe",
   "Reading guide, reading mask, big cursor and bigger buttons":"Mstari wa kusomea, kifuniko cha kusomea, kishale kikubwa na vitufe vikubwa",
   "Fully usable by keyboard, with shortcuts and no flashing content":"Inatumika kikamilifu kwa kibodi, ina njia za mkato na hakuna kinachomweka",
-  "Spot a problem?":"Umeona tatizo?", "Tell us on Instagram":"Tuambie kwa Instagram",
+  "Spot a problem?":"Umeona tatizo?", "Tell us":"Tuambie",
+  // questions and help
+  "Ask us":"Tuulize", "Questions and help":"Maswali na msaada", "Ask us for help":"Tuulize kwa msaada", "Help":"Msaada", "Ask us anything.":"Tuulize chochote.",
+  "A question, a custom idea or a problem: send it here and we'll get back to you.":"Swali, wazo maalum au tatizo: litume hapa nasi tutakujibu.",
+  "What's it about?":"Inahusu nini?", "A question":"Swali", "Help with an order":"Msaada kuhusu oda", "Custom colour or design":"Rangi au muundo maalum", "Accessibility problem":"Tatizo la ufikivu", "Something else":"Jambo lingine",
+  "Your message":"Ujumbe wako", "Phone number or email for our reply":"Namba ya simu au barua pepe ya kukujibu", "Send message":"Tuma ujumbe", "Message us on Instagram":"Tutumie ujumbe kwenye Instagram",
+  "Your message is emailed to us through FormSubmit and only used to reply to you.":"Ujumbe wako unatumwa kwetu kwa barua pepe kupitia FormSubmit na unatumika kukujibu tu.",
+  "Your message has been sent.":"Ujumbe wako umetumwa.", "We'll reply on the number or email you gave.":"Tutakujibu kwa namba au barua pepe uliyotoa.", "Send another message":"Tuma ujumbe mwingine",
+  "Please write your message.":"Tafadhali andika ujumbe wako.", "Please enter a phone number or email we can reply to.":"Tafadhali andika namba ya simu au barua pepe tunayoweza kukujibu.",
+  "Sorry, we couldn't send your message. Please try again in a moment.":"Samahani, hatukuweza kutuma ujumbe wako. Tafadhali jaribu tena baada ya muda mfupi.",
   "tare. atelier · Designed in Nairobi, Kenya":"tare. atelier · Imebuniwa Nairobi, Kenya", "Social media":"Mitandao ya kijamii",
   // accessibility panel
   "Accessibility settings (Alt + A)":"Mipangilio ya ufikivu (Alt + A)", "Close accessibility settings":"Funga mipangilio ya ufikivu",
@@ -1489,6 +1549,7 @@ function setLang(l){
   stopReading();
   renderCards(); renderProfiles(); translateStatic(); updateCustomLink();
   if(typeof oRender==="function") oRender();
+  if(typeof hRefresh==="function") hRefresh();
   menuBtn.textContent=t(menu.classList.contains("open")?"Close":"Menu");
   document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===LANG));
   if(synth) pickVoice();
@@ -1549,7 +1610,7 @@ Object.assign(SW, {
   "Right now":"Sasa hivi", "Later, date to be confirmed":"Baadaye, tarehe itathibitishwa", "Later, around":"Baadaye, karibu",
   "Pay by M-Pesa":"Lipa kwa M-Pesa", "Paybill":"Paybill", "Account":"Akaunti", "Copy":"Nakili", "Copied":"Imenakiliwa",
   "Paste the M-Pesa message":"Bandika ujumbe wa M-Pesa", "Paid already? Paste the confirmation message. Ordering for later? Skip this and pay when we confirm.":"Umelipa tayari? Bandika ujumbe wa uthibitisho. Unaagiza kwa baadaye? Ruka hatua hii na ulipe tutakapothibitisha.",
-  "Your details are only used to process your order.":"Maelezo yako yanatumika kuchakata oda yako tu.",
+  "Your order is emailed to us through FormSubmit. Your details are only used to process it.":"Oda yako inatumwa kwetu kwa barua pepe kupitia FormSubmit. Maelezo yako yanatumika kuishughulikia tu.",
   "Sorry, we couldn't send your order. Please check your connection and try again, or use the original form.":"Samahani, hatukuweza kutuma oda yako. Tafadhali angalia mtandao wako ujaribu tena, au tumia fomu ya awali.",
   "Use the original form":"Tumia fomu ya awali",
   "Thank you!":"Asante!", "Your order has been sent.":"Oda yako imetumwa.", "We'll contact you to confirm availability and delivery.":"Tutawasiliana nawe kuthibitisha upatikanaji na usafirishaji.",
@@ -1699,7 +1760,7 @@ function oStepReview(){
     <p class="o-note">${t("Paid already? Paste the confirmation message. Ordering for later? Skip this and pay when we confirm.")}</p></div>
   <div class="o-field"><label for="o-pay">${t("Paste the M-Pesa message")} <span class="o-opt">${t("Optional")}</span></label><textarea id="o-pay" data-bind="pay" data-fk="o-pay">${oEsc(order.pay)}</textarea></div>
   <input type="text" id="o-hp" class="o-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-  <p class="o-note">${t("Your details are only used to process your order.")}</p>`;
+  <p class="o-note">${t("Your order is emailed to us through FormSubmit. Your details are only used to process it.")}</p>`;
 }
 function oStepDone(){
   const contact = (O_CONTACT.find(c=>c[0]===order.contact)||[])[1];
@@ -1799,7 +1860,7 @@ async function oSubmit(){
   order.sending=true; order.err=""; order.showFallback=false; oRender();
   if(!order.ref) order.ref="TA-"+Array.from(crypto.getRandomValues(new Uint8Array(4)),n=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[n%31]).join("");
   try{
-    const ping = oNotify();                                   // tells the owner straight away; never blocks or breaks the order
+    const ping = oNotify();                                   // emails the shop straight away; never blocks or breaks the order
     await fetch(FORM.url.replace("/viewform","/formResponse"), { method:"POST", mode:"no-cors", body:oBuildBody() });
     await Promise.race([ping, new Promise(r=>setTimeout(r,4000))]);
     order.done=true; try{ sessionStorage.removeItem("tare-order-v1"); }catch(e){}
@@ -1891,6 +1952,45 @@ document.addEventListener("click",e=>{
   e.preventDefault();
   openOrder(a.closest(".card[data-id]") ? { card:a.closest(".card[data-id]") } : { custom:a.id==="custom-order" }, a);
 });
+
+/* ---------- questions and help: emailed to the shop ---------- */
+const hForm=$("help-form"), hDone=$("help-done"), hErr=$("h-err"), hSend=$("h-send");
+const H_FAIL="Sorry, we couldn't send your message. Please try again in a moment.";
+let hState={ sending:false, err:"", field:"" };
+function hRefresh(){
+  hSend.textContent=t(hState.sending ? "Sending…" : "Send message"); hSend.disabled=hState.sending;
+  hErr.hidden=!hState.err; $("h-err-text").textContent=hState.err ? t(hState.err) : "";
+  $("h-err-link").hidden=hState.err!==H_FAIL;
+  ["h-msg","h-name","h-contact"].forEach(id=>{ const el=$(id);
+    if(hState.field===id){ el.setAttribute("aria-invalid","true"); el.setAttribute("aria-describedby","h-err"); }
+    else { el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby"); } });
+}
+function hFail(err, field){ hState={ sending:false, err, field:field||"" }; hRefresh(); (field ? $(field) : hErr).focus(); }
+function hShowForm(topic){ if(topic) $("ht-"+topic).checked=true; hDone.hidden=true; hForm.hidden=false; }
+hForm.addEventListener("submit", async e=>{
+  e.preventDefault(); if(hState.sending) return;
+  const f=new FormData(hForm), v=k=>String(f.get(k)||"").trim();
+  const message=v("message"), name=v("name"), contact=v("contact"), digits=contact.replace(/\D/g,"");
+  if(message.length<3) return hFail("Please write your message.","h-msg");
+  if(!name) return hFail("Please tell us your name.","h-name");
+  const isEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact), isPhone=/^[+\d\s()-]+$/.test(contact) && digits.length>=9 && digits.length<=13;
+  if(!isEmail && !isPhone) return hFail("Please enter a phone number or email we can reply to.","h-contact");
+  hState={ sending:true, err:"", field:"" }; hRefresh();
+  try{
+    const r=await fetch("/api/order",{ method:"POST", headers:{ "content-type":"application/json" }, signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined,
+      body:JSON.stringify({ kind:"message", topic:v("topic"), message, name, contact, lang:LANG, hp:v("hp") }) });
+    const d=await r.json();
+    if(!r.ok || !d.ok) throw new Error("not sent");
+    hState={ sending:false, err:"", field:"" }; hRefresh(); hForm.reset(); hForm.hidden=true; hDone.hidden=false; hDone.focus();
+  }catch(x){ hFail(H_FAIL); }
+});
+$("h-again").addEventListener("click",()=>{ hShowForm(); $("h-msg").focus(); });
+document.addEventListener("click",e=>{ const a=e.target.closest("[data-help]"); if(a) hShowForm(a.dataset.help); });
+$("o-help").addEventListener("click",()=>{                 // from inside the order form; the order itself is kept
+  oOpener=null; oSheet.close(); hShowForm("order"); $("help").scrollIntoView();
+  setTimeout(()=>$("h-msg").focus({ preventScroll:true }), 60);
+});
+hRefresh();
 
 oRender();
 </script>
