@@ -683,6 +683,7 @@ html.contrast .helpform, html.contrast .help-done{ border:2px solid var(--text);
         <input type="text" name="hp" class="o-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div class="o-err" id="h-err" role="alert" tabindex="-1" hidden><span id="h-err-text"></span> <a id="h-err-link" href="https://instagram.com/tare.atelier" hidden>Message us on Instagram</a></div>
         <button type="submit" class="btn btn-primary" id="h-send" disabled>Send message</button>
+        <p class="o-note" id="h-wait" role="status" hidden>Still sending. This can take a minute or two, so please keep this page open.</p>
         <p class="o-note">Your message is emailed to us through FormSubmit and only used to reply to you.</p>
         <noscript><p class="o-note">To send a message, please turn on JavaScript or <a href="https://instagram.com/tare.atelier">message us on Instagram</a>.</p></noscript>
       </form>
@@ -955,6 +956,7 @@ const SW = {
   "Your message":"Ujumbe wako", "Phone number or email for our reply":"Namba ya simu au barua pepe ya kukujibu", "Send message":"Tuma ujumbe", "Message us on Instagram":"Tutumie ujumbe kwenye Instagram",
   "Your message is emailed to us through FormSubmit and only used to reply to you.":"Ujumbe wako unatumwa kwetu kwa barua pepe kupitia FormSubmit na unatumika kukujibu tu.",
   "Your message has been sent.":"Ujumbe wako umetumwa.", "We'll reply on the number or email you gave.":"Tutakujibu kwa namba au barua pepe uliyotoa.", "Send another message":"Tuma ujumbe mwingine",
+  "Still sending. This can take a minute or two, so please keep this page open.":"Bado inatuma. Inaweza kuchukua dakika moja au mbili, kwa hivyo tafadhali acha ukurasa huu wazi.",
   "Please write your message.":"Tafadhali andika ujumbe wako.", "Please enter a phone number or email we can reply to.":"Tafadhali andika namba ya simu au barua pepe tunayoweza kukujibu.",
   "Sorry, we couldn't send your message. Please try again in a moment.":"Samahani, hatukuweza kutuma ujumbe wako. Tafadhali jaribu tena baada ya muda mfupi.",
   "tare. atelier · Designed in Nairobi, Kenya":"tare. atelier · Imebuniwa Nairobi, Kenya", "Social media":"Mitandao ya kijamii",
@@ -1852,10 +1854,11 @@ function oFallbackLink(){ const f=oFields(); return formLink({ item:f.item, othe
 let mailTo=null;                                  // the inbox comes from the server so it isn't written in this file
 const mailTarget=()=> mailTo || (mailTo=fetch("/api/mail").then(r=>r.json()).then(d=>{ if(!d.to) throw new Error("no inbox"); return d.to; }).catch(e=>{ mailTo=null; throw e; }));
 async function sendMail(fields){
-  const to=await mailTarget(), body={ _template:"box", _captcha:"false" };
-  for(const [k,v] of Object.entries(fields)) if(v) body[k]=v;
-  const r=await fetch("https://formsubmit.co/ajax/"+encodeURI(to),{ method:"POST", headers:{ "content-type":"application/json", accept:"application/json" },
-    signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined, body:JSON.stringify(body) });
+  const to=await mailTarget(), body=new URLSearchParams({ _template:"box", _captcha:"false" });
+  for(const [k,v] of Object.entries(fields)) if(v) body.set(k,v);
+  // form-encoded + keepalive: one request, which carries on if the customer leaves. FormSubmit can take over a minute to reply.
+  const r=await fetch("https://formsubmit.co/ajax/"+encodeURI(to),{ method:"POST", keepalive:true, headers:{ accept:"application/json" },
+    signal: AbortSignal.timeout ? AbortSignal.timeout(120000) : undefined, body });
   const d=await r.json();
   if(!r.ok || String(d.success)!=="true") throw new Error(d.message || "not sent");
 }
@@ -1889,6 +1892,7 @@ function openOrder(opts, opener){
   oOpener = opener || document.activeElement;
   if(order.done) order = oFresh();
   if(!order.lang) order.lang = LANG;
+  mailTarget().catch(()=>{});                    // look the inbox up early, so sending is quicker
   if(opts.card){
     const c=opts.card, id=c.dataset.id, q=n=>c.querySelector(`input[name="${id}-${n}"]:checked`);
     oAddLine({ id, c:q("color")?q("color").value:null, s:q("size")?+q("size").value:null, f:q("finish")?+q("finish").value:null, qty:1, details:"" });
@@ -1990,6 +1994,7 @@ hForm.addEventListener("submit", async e=>{
   const isEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact), isPhone=/^[+\d\s()-]+$/.test(contact) && digits.length>=9 && digits.length<=13;
   if(!isEmail && !isPhone) return hFail("Please enter a phone number or email we can reply to.","h-contact");
   hState={ sending:true, err:"", field:"" }; hRefresh();
+  const slow=setTimeout(()=>{ $("h-wait").hidden=false; }, 6000);
   try{
     if(!v("hp")){                                          // a bot filled the hidden field: pretend it went
       const topic=H_TOPICS[v("topic")] || H_TOPICS.other;
@@ -1998,6 +2003,7 @@ hForm.addEventListener("submit", async e=>{
     }
     hState={ sending:false, err:"", field:"" }; hRefresh(); hForm.reset(); hForm.hidden=true; hDone.hidden=false; hDone.focus();
   }catch(x){ hFail(H_FAIL); }
+  clearTimeout(slow); $("h-wait").hidden=true;
 });
 $("h-again").addEventListener("click",()=>{ hShowForm(); $("h-msg").focus(); });
 document.addEventListener("click",e=>{ const a=e.target.closest("[data-help]"); if(a) hShowForm(a.dataset.help); });
