@@ -1848,11 +1848,24 @@ function oBuildBody(){
   return b;
 }
 function oFallbackLink(){ const f=oFields(); return formLink({ item:f.item, other:f.other, colour:f.colour, size:f.sizes[0], notes:f.notes }); }
+/* ---------- email to the shop: FormSubmit, sent from the visitor's browser ---------- */
+let mailTo=null;                                  // the inbox comes from the server so it isn't written in this file
+const mailTarget=()=> mailTo || (mailTo=fetch("/api/mail").then(r=>r.json()).then(d=>{ if(!d.to) throw new Error("no inbox"); return d.to; }).catch(e=>{ mailTo=null; throw e; }));
+async function sendMail(fields){
+  const to=await mailTarget(), body={ _template:"box", _captcha:"false" };
+  for(const [k,v] of Object.entries(fields)) if(v) body[k]=v;
+  const r=await fetch("https://formsubmit.co/ajax/"+encodeURI(to),{ method:"POST", headers:{ "content-type":"application/json", accept:"application/json" },
+    signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined, body:JSON.stringify(body) });
+  const d=await r.json();
+  if(!r.ok || String(d.success)!=="true") throw new Error(d.message || "not sent");
+}
+const nairobiNow=()=>new Date().toLocaleString("en-KE",{ timeZone:"Africa/Nairobi", dateStyle:"medium", timeStyle:"short" })+" (Nairobi)";
 function oNotify(){
-  const f=oFields();
-  return fetch("/api/order",{ method:"POST", keepalive:true, headers:{ "content-type":"application/json" },
-    body:JSON.stringify({ ref:order.ref, name:order.name.trim(), phone:order.phone.trim(), pay:order.pay.trim(),
-      cust: order.cust==="new" ? "New customer" : order.cust==="old" ? "Existing customer" : "", notes:f.notes }) }).catch(()=>{});
+  const name=order.name.trim();
+  return sendMail({ _subject:`New order ${order.ref} from ${name}`, "Order code":order.ref, Name:name, Phone:order.phone.trim(),
+    Customer: order.cust==="new" ? "New customer" : order.cust==="old" ? "Existing customer" : "", "M-Pesa message":order.pay.trim(),
+    "Order details":oFields().notes.replace(/^ORDER FROM THE WEBSITE[^\n]*\n*/,""), Received:nairobiNow() })
+    .catch(e=>console.warn("Order email not sent:", e.message));   // the order is still saved in the Google Form
 }
 async function oSubmit(){
   if(order.sending) return;
@@ -1956,6 +1969,7 @@ document.addEventListener("click",e=>{
 /* ---------- questions and help: emailed to the shop ---------- */
 const hForm=$("help-form"), hDone=$("help-done"), hErr=$("h-err"), hSend=$("h-send");
 const H_FAIL="Sorry, we couldn't send your message. Please try again in a moment.";
+const H_TOPICS={ question:"Question", order:"Help with an order", custom:"Custom colour or design", a11y:"Accessibility problem", other:"Something else" };
 let hState={ sending:false, err:"", field:"" };
 function hRefresh(){
   hSend.textContent=t(hState.sending ? "Sending…" : "Send message"); hSend.disabled=hState.sending;
@@ -1977,10 +1991,11 @@ hForm.addEventListener("submit", async e=>{
   if(!isEmail && !isPhone) return hFail("Please enter a phone number or email we can reply to.","h-contact");
   hState={ sending:true, err:"", field:"" }; hRefresh();
   try{
-    const r=await fetch("/api/order",{ method:"POST", headers:{ "content-type":"application/json" }, signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined,
-      body:JSON.stringify({ kind:"message", topic:v("topic"), message, name, contact, lang:LANG, hp:v("hp") }) });
-    const d=await r.json();
-    if(!r.ok || !d.ok) throw new Error("not sent");
+    if(!v("hp")){                                          // a bot filled the hidden field: pretend it went
+      const topic=H_TOPICS[v("topic")] || H_TOPICS.other;
+      await sendMail({ _subject:`${topic} from ${name} (website)`, ...(isEmail ? { _replyto:contact } : {}),
+        Topic:topic, Name:name, "Reply to":contact, Message:message, Language: LANG==="sw" ? "Kiswahili" : "English", Received:nairobiNow() });
+    }
     hState={ sending:false, err:"", field:"" }; hRefresh(); hForm.reset(); hForm.hidden=true; hDone.hidden=false; hDone.focus();
   }catch(x){ hFail(H_FAIL); }
 });
