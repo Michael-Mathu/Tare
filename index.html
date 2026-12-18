@@ -683,8 +683,8 @@ html.contrast .helpform, html.contrast .help-done{ border:2px solid var(--text);
         <input type="text" name="hp" class="o-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div class="o-err" id="h-err" role="alert" tabindex="-1" hidden><span id="h-err-text"></span> <a id="h-err-link" href="https://instagram.com/tare.atelier" hidden>Message us on Instagram</a></div>
         <button type="submit" class="btn btn-primary" id="h-send" disabled>Send message</button>
-        <p class="o-note" id="h-wait" role="status" hidden>Still sending. This can take a minute or two, so please keep this page open.</p>
-        <p class="o-note">Your message is emailed to us through FormSubmit and only used to reply to you.</p>
+        <p class="o-note" id="h-wait" role="status" hidden>Still sending. This can take a moment, so please keep this page open.</p>
+        <p class="o-note">Your message is emailed to us through Web3Forms and only used to reply to you.</p>
         <noscript><p class="o-note">To send a message, please turn on JavaScript or <a href="https://instagram.com/tare.atelier">message us on Instagram</a>.</p></noscript>
       </form>
       <div class="help-done" id="help-done" tabindex="-1" hidden>
@@ -954,9 +954,9 @@ const SW = {
   "A question, a custom idea or a problem: send it here and we'll get back to you.":"Swali, wazo maalum au tatizo: litume hapa nasi tutakujibu.",
   "What's it about?":"Inahusu nini?", "A question":"Swali", "Help with an order":"Msaada kuhusu oda", "Custom colour or design":"Rangi au muundo maalum", "Accessibility problem":"Tatizo la ufikivu", "Something else":"Jambo lingine",
   "Your message":"Ujumbe wako", "Phone number or email for our reply":"Namba ya simu au barua pepe ya kukujibu", "Send message":"Tuma ujumbe", "Message us on Instagram":"Tutumie ujumbe kwenye Instagram",
-  "Your message is emailed to us through FormSubmit and only used to reply to you.":"Ujumbe wako unatumwa kwetu kwa barua pepe kupitia FormSubmit na unatumika kukujibu tu.",
+  "Your message is emailed to us through Web3Forms and only used to reply to you.":"Ujumbe wako unatumwa kwetu kwa barua pepe kupitia Web3Forms na unatumika kukujibu tu.",
   "Your message has been sent.":"Ujumbe wako umetumwa.", "We'll reply on the number or email you gave.":"Tutakujibu kwa namba au barua pepe uliyotoa.", "Send another message":"Tuma ujumbe mwingine",
-  "Still sending. This can take a minute or two, so please keep this page open.":"Bado inatuma. Inaweza kuchukua dakika moja au mbili, kwa hivyo tafadhali acha ukurasa huu wazi.",
+  "Still sending. This can take a moment, so please keep this page open.":"Bado inatuma. Inaweza kuchukua muda kidogo, kwa hivyo tafadhali acha ukurasa huu wazi.",
   "Please write your message.":"Tafadhali andika ujumbe wako.", "Please enter a phone number or email we can reply to.":"Tafadhali andika namba ya simu au barua pepe tunayoweza kukujibu.",
   "Sorry, we couldn't send your message. Please try again in a moment.":"Samahani, hatukuweza kutuma ujumbe wako. Tafadhali jaribu tena baada ya muda mfupi.",
   "tare. atelier · Designed in Nairobi, Kenya":"tare. atelier · Imebuniwa Nairobi, Kenya", "Social media":"Mitandao ya kijamii",
@@ -1612,7 +1612,7 @@ Object.assign(SW, {
   "Right now":"Sasa hivi", "Later, date to be confirmed":"Baadaye, tarehe itathibitishwa", "Later, around":"Baadaye, karibu",
   "Pay by M-Pesa":"Lipa kwa M-Pesa", "Paybill":"Paybill", "Account":"Akaunti", "Copy":"Nakili", "Copied":"Imenakiliwa",
   "Paste the M-Pesa message":"Bandika ujumbe wa M-Pesa", "Paid already? Paste the confirmation message. Ordering for later? Skip this and pay when we confirm.":"Umelipa tayari? Bandika ujumbe wa uthibitisho. Unaagiza kwa baadaye? Ruka hatua hii na ulipe tutakapothibitisha.",
-  "Your order is emailed to us through FormSubmit. Your details are only used to process it.":"Oda yako inatumwa kwetu kwa barua pepe kupitia FormSubmit. Maelezo yako yanatumika kuishughulikia tu.",
+  "Your order is emailed to us through Web3Forms. Your details are only used to process it.":"Oda yako inatumwa kwetu kwa barua pepe kupitia Web3Forms. Maelezo yako yanatumika kuishughulikia tu.",
   "Sorry, we couldn't send your order. Please check your connection and try again, or use the original form.":"Samahani, hatukuweza kutuma oda yako. Tafadhali angalia mtandao wako ujaribu tena, au tumia fomu ya awali.",
   "Use the original form":"Tumia fomu ya awali",
   "Thank you!":"Asante!", "Your order has been sent.":"Oda yako imetumwa.", "We'll contact you to confirm availability and delivery.":"Tutawasiliana nawe kuthibitisha upatikanaji na usafirishaji.",
@@ -1762,7 +1762,7 @@ function oStepReview(){
     <p class="o-note">${t("Paid already? Paste the confirmation message. Ordering for later? Skip this and pay when we confirm.")}</p></div>
   <div class="o-field"><label for="o-pay">${t("Paste the M-Pesa message")} <span class="o-opt">${t("Optional")}</span></label><textarea id="o-pay" data-bind="pay" data-fk="o-pay">${oEsc(order.pay)}</textarea></div>
   <input type="text" id="o-hp" class="o-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-  <p class="o-note">${t("Your order is emailed to us through FormSubmit. Your details are only used to process it.")}</p>`;
+  <p class="o-note">${t("Your order is emailed to us through Web3Forms. Your details are only used to process it.")}</p>`;
 }
 function oStepDone(){
   const contact = (O_CONTACT.find(c=>c[0]===order.contact)||[])[1];
@@ -1850,22 +1850,23 @@ function oBuildBody(){
   return b;
 }
 function oFallbackLink(){ const f=oFields(); return formLink({ item:f.item, other:f.other, colour:f.colour, size:f.sizes[0], notes:f.notes }); }
-/* ---------- email to the shop: FormSubmit, sent from the visitor's browser ---------- */
-let mailTo=null;                                  // the inbox comes from the server so it isn't written in this file
-const mailTarget=()=> mailTo || (mailTo=fetch("/api/mail").then(r=>r.json()).then(d=>{ if(!d.to) throw new Error("no inbox"); return d.to; }).catch(e=>{ mailTo=null; throw e; }));
+/* ---------- email to the shop: Web3Forms, sent from the visitor's browser ---------- */
+let mailKey=null;                                 // the access key comes from the server so it isn't written in this file
+const mailKeyGet=()=> mailKey || (mailKey=fetch("/api/mail").then(r=>r.json()).then(d=>{ if(!d.key) throw new Error("email isn't switched on yet"); return d.key; }).catch(e=>{ mailKey=null; throw e; }));
 async function sendMail(fields){
-  const to=await mailTarget(), body=new URLSearchParams({ _template:"box", _captcha:"false" });
+  const key=await mailKeyGet(), body=new FormData();
+  body.set("access_key",key); body.set("from_name","tare. website");
   for(const [k,v] of Object.entries(fields)) if(v) body.set(k,v);
-  // form-encoded + keepalive: one request, which carries on if the customer leaves. FormSubmit can take over a minute to reply.
-  const r=await fetch("https://formsubmit.co/ajax/"+encodeURI(to),{ method:"POST", keepalive:true, headers:{ accept:"application/json" },
-    signal: AbortSignal.timeout ? AbortSignal.timeout(120000) : undefined, body });
-  const d=await r.json();
-  if(!r.ok || String(d.success)!=="true") throw new Error(d.message || "not sent");
+  // form data + keepalive: one request, which carries on if the customer leaves the page
+  const r=await fetch("https://api.web3forms.com/submit",{ method:"POST", keepalive:true, headers:{ accept:"application/json" },
+    signal: AbortSignal.timeout ? AbortSignal.timeout(60000) : undefined, body });
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok || d.success!==true) throw new Error(d.message || "not sent");
 }
 const nairobiNow=()=>new Date().toLocaleString("en-KE",{ timeZone:"Africa/Nairobi", dateStyle:"medium", timeStyle:"short" })+" (Nairobi)";
 function oNotify(){
   const name=order.name.trim();
-  return sendMail({ _subject:`New order ${order.ref} from ${name}`, "Order code":order.ref, Name:name, Phone:order.phone.trim(),
+  return sendMail({ subject:`New order ${order.ref} from ${name}`, "Order code":order.ref, Name:name, Phone:order.phone.trim(),
     Customer: order.cust==="new" ? "New customer" : order.cust==="old" ? "Existing customer" : "", "M-Pesa message":order.pay.trim(),
     "Order details":oFields().notes.replace(/^ORDER FROM THE WEBSITE[^\n]*\n*/,""), Received:nairobiNow() })
     .catch(e=>console.warn("Order email not sent:", e.message));   // the order is still saved in the Google Form
@@ -1892,7 +1893,7 @@ function openOrder(opts, opener){
   oOpener = opener || document.activeElement;
   if(order.done) order = oFresh();
   if(!order.lang) order.lang = LANG;
-  mailTarget().catch(()=>{});                    // look the inbox up early, so sending is quicker
+  mailKeyGet().catch(()=>{});                    // look the key up early, so sending is quicker
   if(opts.card){
     const c=opts.card, id=c.dataset.id, q=n=>c.querySelector(`input[name="${id}-${n}"]:checked`);
     oAddLine({ id, c:q("color")?q("color").value:null, s:q("size")?+q("size").value:null, f:q("finish")?+q("finish").value:null, qty:1, details:"" });
@@ -1998,7 +1999,7 @@ hForm.addEventListener("submit", async e=>{
   try{
     if(!v("hp")){                                          // a bot filled the hidden field: pretend it went
       const topic=H_TOPICS[v("topic")] || H_TOPICS.other;
-      await sendMail({ _subject:`${topic} from ${name} (website)`, ...(isEmail ? { _replyto:contact } : {}),
+      await sendMail({ subject:`${topic} from ${name} (website)`, ...(isEmail ? { replyto:contact } : {}),
         Topic:topic, Name:name, "Reply to":contact, Message:message, Language: LANG==="sw" ? "Kiswahili" : "English", Received:nairobiNow() });
     }
     hState={ sending:false, err:"", field:"" }; hRefresh(); hForm.reset(); hForm.hidden=true; hDone.hidden=false; hDone.focus();

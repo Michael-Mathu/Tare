@@ -1,15 +1,13 @@
 /*
-  tare. atelier — tells the website which inbox to email (Vercel serverless function)
+  tare. atelier — tells the website which Web3Forms key to email through (Vercel serverless function)
 
-  The website emails orders and questions through FormSubmit (formsubmit.co), sent from
-  the visitor's browser. This keeps the shop's address out of the public code: set it in
-  Vercel -> Project -> Settings -> Environment Variables, then redeploy:
+  The website emails every order and question to the shop through Web3Forms (web3forms.com),
+  sent from the visitor's browser. The access key it needs lives in Vercel, not in this repo:
 
-      NOTIFY_EMAIL   the inbox that receives everything, or the random code FormSubmit
-                     gives you after activation (better: the address then stays private)
+      WEB3FORMS_KEY   the access key Web3Forms emails to the shop's inbox
+                      (Vercel -> Project -> Settings -> Environment Variables, then redeploy)
 
-  The first message ever sent makes FormSubmit email an "Activate Form" link to that
-  inbox. Nothing is delivered until someone opens it and clicks the link.
+  The key only lets someone send an email TO the shop's inbox; it can't read anything.
 */
 module.exports = function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -17,5 +15,5 @@ module.exports = function handler(req, res) {
   let ours = req.headers["sec-fetch-site"] === "same-origin";
   if (!ours) { try { ours = new URL(req.headers.referer).host === host; } catch (e) { ours = false; } }
   if (req.method !== "GET" || !ours) return res.status(403).json({ ok: false });
-  return res.status(200).json({ ok: true, to: (process.env.NOTIFY_EMAIL || "").trim() });
+  return res.status(200).json({ ok: true, key: (process.env.WEB3FORMS_KEY || "").trim() });
 };
